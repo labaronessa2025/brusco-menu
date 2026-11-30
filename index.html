@@ -656,3 +656,12 @@ addEventListener("resize", () => { misura(); const sc = SCENE[indice]; if (sc.ti
   requestAnimationFrame(ciclo);
 })();
 </script>
+<script>
+(function () {
+  const VERSIONE = "20261130222301";
+  fetch(location.pathname + "?controllo=" + Date.now(), { cache: "no-store" })
+    .then((r) => r.text())
+    .then((t) => { const m = t.match(/const VERSIONE = "(\d+)"/); if (m && m[1] !== VERSIONE) location.replace(location.pathname + "?v=" + m[1]); })
+    .catch(() => {});
+})();
+</script>
