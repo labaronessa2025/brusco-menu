@@ -1,0 +1,667 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BRUSCO Menu in scena</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070605">
+<link rel="apple-touch-icon" href="foto/icona.png">
+<link rel="icon" href="foto/icona.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: un'app a schermo intero. Strati: palco (canvas) · polvere d'oro (canvas) · foto nitida · testi. Look unico scuro, scelto di proposito: è un locale rock e il marchio è nero e giallo. */
+:root {
+  --nero: #070605;
+  --palco: #14110b;
+  --giallo: #fcb900;
+  --oro-chiaro: #fff1c4;
+  --rosso: #e73131;
+  --testo: #f4ede0;
+  --testo-2: #b9ae98;
+  --linea: #3a3223;
+  --display: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--nero); color: var(--testo); font-family: var(--display); overflow: hidden; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+.app { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas.strato { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#logo-nitido { position: absolute; opacity: 0; transition: opacity .9s ease; filter: drop-shadow(0 0 18px #fcb90066); pointer-events: none; }
+#logo-nitido.visibile { opacity: 1; }
+.marchio { transition: opacity .5s; }
+.marchio.nascosto { opacity: 0 !important; }
+#foto { position: absolute; border-radius: 14px; background-size: cover; background-position: center; opacity: 0; transition: opacity .55s ease, box-shadow .55s ease; box-shadow: 0 0 0 1px #fcb90055, 0 30px 80px #000; pointer-events: none; }
+#foto.visibile { opacity: 1; box-shadow: 0 0 0 1px #fcb90088, 0 0 60px #fcb90033, 0 30px 80px #000; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--giallo); outline-offset: 3px; }
+
+/* Testi sul palco */
+.didascalia { position: absolute; left: 0; right: 0; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(64px, calc(env(safe-area-inset-right, 0px) + 56px)); display: grid; gap: 6px; transition: opacity .4s, transform .4s; pointer-events: none; }
+.didascalia.via { opacity: 0; transform: translateY(14px); }
+.categoria { font-family: var(--mono); font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--rosso); }
+.nome { margin: 0; font-size: clamp(30px, 9vw, 56px); line-height: .92; font-weight: 900; text-transform: uppercase; color: var(--oro-chiaro); text-shadow: 0 0 14px #fcb90088; text-wrap: balance; }
+.desc { margin: 0; font-size: 15px; line-height: 1.35; color: var(--testo); max-width: 46ch; text-shadow: 0 1px 8px #000; }
+.prezzo { font-family: var(--mono); font-size: 14px; color: var(--giallo); font-variant-numeric: tabular-nums; }
+.prezzo b { font-size: 24px; }
+
+/* Apertura */
+.apertura { position: absolute; left: 0; right: 0; display: grid; justify-items: center; gap: 14px; text-align: center; transition: opacity .5s; }
+.apertura p { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--testo-2); }
+.entra { border: 1px solid var(--giallo); background: #fcb90014; color: var(--giallo); border-radius: 999px; padding: 12px 26px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; font-size: 15px; }
+.apertura.via { opacity: 0; pointer-events: none; }
+
+/* Navigazione */
+.navi { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; justify-items: center; z-index: 5; }
+.freccia { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--linea); background: #14110bcc; color: var(--giallo); display: grid; place-items: center; font-size: 18px; backdrop-filter: blur(6px); }
+.freccia[disabled] { opacity: .25; cursor: default; }
+.contatore { font-family: var(--mono); font-size: 11px; color: var(--testo-2); font-variant-numeric: tabular-nums; }
+.apri-indice { position: absolute; z-index: 6; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); border: 1px solid var(--giallo); background: #14110bcc; color: var(--giallo); border-radius: 999px; padding: 8px 16px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; backdrop-filter: blur(6px); }
+.scheda.indice { z-index: 9; max-height: 82vh; overflow-y: auto; }
+.testa-indice { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: -16px; margin-top: -16px; padding-top: 16px; padding-bottom: 6px; background: var(--palco); z-index: 1; }
+.scheda.indice .chiudi { position: static; flex: none; }
+.voci-indice button.casa { border-color: #fcb90066; }
+.voci-indice button.casa b { color: var(--giallo); }
+.marchio { cursor: pointer; }
+.voci-indice { display: grid; gap: 6px; }
+.voci-indice button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; background: #0b0905; border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
+.voci-indice b { font-size: 20px; text-transform: uppercase; }
+.voci-indice span { color: var(--testo-2); font-size: 13px; text-align: right; }
+.voci-indice button.qui { border-color: var(--giallo); }
+.punti { display: grid; gap: 7px; justify-items: center; }
+.punti i { width: 6px; height: 6px; border-radius: 50%; background: var(--linea); transition: background .3s, transform .3s; }
+.punti i.qui { background: var(--giallo); transform: scale(1.5); box-shadow: 0 0 8px var(--giallo); }
+.marchio { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: .04em; font-size: 15px; z-index: 5; opacity: .9; }
+.marchio img { height: 36px; width: auto; display: block; }
+
+/* Gravità zero */
+#zerog { position: absolute; inset: 0; pointer-events: none; }
+#zerog.attivo { pointer-events: auto; }
+.corpo { position: absolute; left: 0; top: 0; will-change: transform; touch-action: none; cursor: grab; }
+.corpo.con-foto { display: grid; justify-items: center; }
+.corpo.con-foto .cerchio { width: var(--dim-foto, min(46vw, 190px)); height: var(--dim-foto, min(46vw, 190px)); border-radius: 50%; background-size: cover; background-position: center; box-shadow: 0 0 0 3px var(--giallo), 0 0 30px #fcb90066, 0 16px 30px #000; }
+.corpo.con-foto .targa-foto { margin-top: -16px; padding: 7px 14px; border-radius: 999px; background: var(--giallo); color: var(--nero); font-weight: 900; font-size: 17px; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 8px 18px #000b; }
+.corpo.con-foto .targa-foto small { font-family: var(--mono); font-weight: 700; font-size: 12px; margin-left: 7px; }
+.corpo.targa { padding: 7px 12px; border-radius: 999px; background: var(--palco); border: 1px solid #fcb90088; white-space: nowrap; font-weight: 900; font-size: 14px; text-transform: uppercase; letter-spacing: .03em; color: var(--oro-chiaro); box-shadow: 0 10px 24px #000a; }
+.corpo.targa small { font-family: var(--mono); color: var(--giallo); font-weight: 400; font-size: 12px; margin-left: 8px; }
+.titolo-zerog { position: absolute; left: 0; right: 0; text-align: center; top: calc(54px + env(safe-area-inset-top, 0px)); pointer-events: none; transition: opacity .5s; }
+.titolo-zerog .nome { font-size: clamp(34px, 10vw, 60px); }
+.titolo-zerog p { margin: 6px 0 0; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--testo-2); }
+
+/* Scheda del panino */
+.scheda { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; background: var(--palco); border-top: 2px solid var(--giallo); border-radius: 18px 18px 0 0; transform: translateY(105%); transition: transform .4s cubic-bezier(.2,.9,.2,1);
+  padding: 16px max(18px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); display: grid; gap: 8px; }
+.scheda.su { transform: none; }
+.scheda .img { height: 30vh; border-radius: 12px; background-size: cover; background-position: center; }
+.scheda .img[hidden] { display: none; }
+.scheda .chiudi { position: absolute; right: 14px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--giallo); background: var(--palco); color: var(--giallo); font-size: 22px; }
+.nota { transition: opacity .4s; }
+.nota.nascosta { opacity: 0; }
+.nota { position: absolute; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); text-align: center; font-family: var(--mono); font-size: 10px; color: #b9ae9877; letter-spacing: .1em; pointer-events: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+<div class="app" id="app">
+  <canvas class="strato" id="palco" aria-hidden="true"></canvas>
+  <canvas class="strato" id="polvere" aria-hidden="true"></canvas>
+  <img id="logo-nitido" src="foto/logo.png" alt="BRUSCO">
+  <div id="foto" role="img" aria-label=""></div>
+  <div id="zerog" aria-label="Panini a gravità zero"></div>
+
+  <div class="marchio nascosto" id="marchio" role="button" aria-label="Torna alla pagina iniziale">
+    <img src="foto/logo.png" alt="" height="36">
+  </div>
+
+  <div class="apertura" id="apertura">
+    <p>Galatina · il menu va in scena</p>
+    <button class="entra" id="entra">Apri il menu</button>
+  </div>
+
+  <div class="didascalia via" id="didascalia" aria-live="polite">
+    <div class="categoria" id="categoria"></div>
+    <h2 class="nome" id="nome"></h2>
+    <p class="desc" id="desc"></p>
+    <div class="prezzo" id="prezzo"></div>
+  </div>
+
+  <div class="titolo-zerog" id="titolo-zerog" hidden>
+    <h2 class="nome" id="zg-titolo">I panini</h2>
+    <p><span id="zg-sotto"></span><br>Lanciali col dito · tocca per aprire</p>
+  </div>
+
+  <nav class="navi" aria-label="Scorri il menu">
+    <button class="freccia" id="su" aria-label="Piatto precedente">▲</button>
+    <div class="contatore" id="contatore" aria-live="polite"></div>
+    <button class="freccia" id="giu" aria-label="Piatto successivo">▼</button>
+  </nav>
+
+  <button class="apri-indice" id="apri-indice">Menu</button>
+  <div class="scheda indice" id="indice" role="dialog" aria-modal="true" aria-label="Sezioni del menu">
+    <div class="testa-indice"><div class="categoria">Vai alla sezione</div><button class="chiudi" id="indice-chiudi" aria-label="Chiudi">×</button></div>
+    <div class="voci-indice" id="voci-indice"></div>
+  </div>
+  <div class="scheda" id="scheda" role="dialog" aria-modal="true" aria-labelledby="scheda-nome">
+    <button class="chiudi" id="scheda-chiudi" aria-label="Chiudi">×</button>
+    <div class="img" id="scheda-img"></div>
+    <div class="categoria" id="scheda-cat"></div>
+    <h3 class="nome" id="scheda-nome" style="font-size:34px"></h3>
+    <p class="desc" id="scheda-desc"></p>
+    <div class="prezzo" id="scheda-prezzo"></div>
+  </div>
+  <div class="nota" id="nota">Anteprima · foto dal profilo Instagram di BRUSCO · prezzi dal menu del sito</div>
+</div>
+
+<script>
+const F = (n) => `foto/${n}.webp`;
+// [nome, descrizione, prezzo, foto, etichetta]
+const MENU = [
+  { cap: "Siamo fritti", sotto: "I fritti a intrattenere", voci: [
+    ["Polpette", "Artigianali di nostra produzione", "€ 7", F("polpette")],
+    ["Panzerotti di patate", "Artigianali tipici di nostra produzione. Simili alle crocchè", "€ 6"],
+    ["Arancini Morzadella", "Cuore di mozzarella e mortadella", "€ 2,50 al pezzo"],
+    ["Brusco Mix", "Arancini classici al sugo, polpette, panzerotti di patate, patatine fritte", "€ 12"]] },
+  { cap: "Siamo fritte", sotto: "Patatine dalle classiche alle speciali", voci: [
+    ["Country Style", "Le nostre classiche dippers", "€ 4"],
+    ["Pig Pig", "Patatine dippers, wurstel, bacon, cheddar, erba cipollina", "€ 6", F("pig-pig")],
+    ["Coccodè", "Patatine dippers, pepite di pollo, salsa tartara", "€ 6", F("coccode")],
+    ["Cipollì", "Patatine dippers, cipolla fritta, rosmarino", "€ 5"]] },
+  { cap: "Crocchettone", sotto: "Panzerotti di patate salentini", voci: [
+    ["Siamo B-ronte", "Crema di pistacchio, mortadella i.g.p., stracciatella", "€ 7 · 2 pezzi"],
+    ["Croccanzana", "Melanzana fritta, mortadella i.g.p. alla piastra e crema al parmigiano", "€ 7 · 2 pezzi"],
+    ["Che cacio vuoi", "Guanciale croccante, crema cacio e pepe", "€ 7 · 2 pezzi"],
+    ["Porky's", "Bacon croccante, cipolle fritte, salsa cheddar", "€ 7 · 2 pezzi"]] },
+  { cap: "Bruschette", sotto: "Le classiche", prezzi: [8, 16, 23, 39], voci: [
+    ["Boomdabash", "Concassè di pomodorini gialli e rossi, fior di latte, olio e.v.o. al basilico"],
+    ["99 Posse", "Battuto di pomodorino, crema di bufala d.o.p., basilico fresco"],
+    ["Pooh", "Zucchine alla piastra, cipolle caramellate, pecorino nero", null, F("pooh")],
+    ["Aerosmith", "Melanzane, zucchine, peperoni grigliati, spicchi di pomodorini rossi, fiordilatte"],
+    ["Lunapop", "Peperoni arrosto, scamorza affumicata, menta"]] },
+  { cap: "Bruschette", sotto: "Le speciali", prezzi: [9, 18, 26, 44], voci: [
+    ["Red Hot Chili Peppers", "Ventricina piccante, patate al forno speziate, insalata, cipolla rossa cruda", null, F("red-hot-chili-peppers")],
+    ["Queen", "Bacon croccante, cheddar fuso, salsa bbq, cipolle caramellate", null, F("queen")],
+    ["Korn", "Salmone norvegese, formaggio alle erbe, rucola"],
+    ["The Beatles", "Pomodori secchi, crema di gorgonzola, cipolle rosse caramellate"],
+    ["Bee Gees", "Crema di brie, bresaola punta d'anca, funghi sott'olio, salsa boscaiola, prezzemolo"],
+    ["Eiffel 65", "Crema di pistacchio, mortadella i.g.p. alla piastra, provola affumicata, croccantino di pistacchio", null, F("eiffel-65")],
+    ["Greenday", "Pesto di basilico, prosciutto cotto, stracciatella, olio al basilico, pinoli", null, F("greenday")]] },
+  { cap: "Bruschette", sotto: "Le specialissime", prezzi: [13, 26, 38, 64], voci: [
+    ["Carciofurios", "Crema di carciofi, stracciatella alla nduja, carciofi fritti, bacon, salsa yogurt", "€ 15", null, "Limited edition · non disponibile"],
+    ["Alici come prima", "Mayo francese, alici del Mar Cantabrico, capperi, peperoncini verdi e rossi, erba cipollina", null, F("alici-come-prima"), "Novità"],
+    ["Bella di nonna", "Polpettine al sugo homemade, scaglie di cacioricotta, basilico"],
+    ["Oasis", "Mozzarella, zucchine fritte, speck, fonduta di parmigiano, mandorle"],
+    ["Litfiba", "Crema di pomodori secchi, mozzarella di bufala, capocollo di Martina Franca, datterino giallo", null, F("litfiba")],
+    ["Pink Floyd", "Crema di pistacchio, salmone affumicato, stracciatella, croccantino di pistacchio, zest di limone"],
+    ["Smashing Pumkins", "Crema di zucca, pancetta affumicata, noci, cremoso di gorgonzola al mascarpone, tarallo sbriciolato"],
+    ["King Cheese", "Crema di Parmigiano, crudo di Parma, stracciatella, crema di pistacchio", null, F("king-cheese-2")],
+    ["Lemon Meat", "Bresaola punta d'anca, carpaccio di funghi al limone, olio evo al limone, menta, scaglie di grana, mozzarella di bufala d.o.p.", null, F("lemon-meat")],
+    ["Country Pig", "Pesto di basilico, mortadella, stracciatella, melanzane fritte, datterino giallo, pecorino a scaglie"]] },
+  { cap: "I panini", sotto: "Serviti con patatine country style", zerog: true, voci: [
+    ["Delicatissimo", "Hamburger, provola, pancetta fritta in padella, crema di fagioli con cipolla e pancetta, anelli di cipolla, salsa barbeque", "€ 10", F("delicatissimo")],
+    ["Porcolotus", "Hamburger di maiale, provola affumicata, pulled pork, bacon, crema lotus", "€ 12", F("porcolotus")],
+    ["Oh mamma mia", "Rosetta artigianale, parmigiana di melanzane, polpetta fritta, scamorza affumicata, maionese al basilico e basilico fresco", "€ 13", null, "Novità"],
+    ["Piju focu", "Hamburger, emmental, jalapeno piccante, maio spicy, cipolla croccante", "€ 12"],
+    ["Porco hawaiano", "Maio spicy, hamburger, cheddar, bacon caramellato allo sciroppo d'acero, ananas grigliata", "€ 13"],
+    ["Ti pesto", "Melanzane fritte, crema di datterini gialli, bufala, pesto di basilico, mortadella, fonduta di parmigiano, hamburger", "€ 12"],
+    ["Crazy chicken", "Hamburger di pollo impanato nei cornflakes, insalata, maionese pepe e limone", "€ 10"],
+    ["Evergreen", "Hamburger, caciocavallo fuso, zucchine fritte, gocce di pesto di basilico, capocollo di Martina Franca", "€ 11", F("evergreen")],
+    ["Capu de mendula", "Crema di pomodori secchi, hamburger, capocollo di Martina Franca, stracciatella, datterini gialli, scaglie di cacioricotta, mandorle", "€ 12", F("capu-de-mendula")],
+    ["Mr. Peanut", "Hamburger, formaggio emmental, bacon croccante, cipolla caramellata, burro d'arachidi, arachidi salate", "€ 10"],
+    ["Zappa tour", "Melanzane, peperoni, zucchine, funghi trifolati, crema di funghi, scamorza affumicata fusa", "€ 7,50"],
+    ["B-Bomb", "Hamburger, crema di datterino giallo al basilico, bufala, crudo di Parma, crema di pistacchio", "€ 9"],
+    ["Hakuna patata", "Hamburger, patate al forno, scamorza affumicata fusa, maionese al pepe", "€ 9"],
+    ["Pollo loco", "Pepite di pollo fritto, pomodoro, insalata e salsa caesar", "€ 7,50"],
+    ["Capitan Uncino", "Menù baby: mini hamburger, formaggio (acqua e patatine incluse)", "€ 6"],
+    ["Peter Pan", "Menù baby: prosciutto cotto e formaggio (acqua e patatine incluse)", "€ 6"]] },
+  { cap: "Insalatone", sotto: "Fresche e piene", voci: [
+    ["La Grika", "Insalata con pomodorini, mozzarella, cetrioli, olive nere, capperi, origano", "€ 7"],
+    ["La Grana", "Insalata con rucola, salmone, pomodorini, scaglie di grana, mandorle tostate", "€ 8"]] },
+  { cap: "Taglieri", sotto: "Selezione di salumi e formaggi assortiti", voci: [
+    ["Stanlio", "Tagliere di salumi e formaggi assortiti", "€ 12 · 40 cm"],
+    ["Ollio", "Tagliere di salumi e formaggi assortiti", "€ 24 · 80 cm"]] },
+  { cap: "Da bere", sotto: "Bibite, birre e vini", zerog: true, voci: [
+    ["Acqua", "Naturale o frizzante, 1 litro", "€ 2"],
+    ["Coca Cola", "Lattina 33 cl", "€ 3"],
+    ["Fanta", "Lattina 33 cl", "€ 3"],
+    ["Ober Brau rossa", "Alla spina. Doppio malto bavarese, note di caramello. 20 cl € 3,50 · 40 cl € 5,50", "€ 3,50"],
+    ["Warsteiner Premium", "Alla spina. Lager tedesca, 4,5% vol. 20 cl € 3,50 · 40 cl € 5,50", "€ 3,50"],
+    ["Lagunitas IPA", "Bottiglia 35,5 cl. IPA americana, 6,2% vol", "€ 5,50"],
+    ["Ceres", "Bottiglia 33 cl. Doppio malto danese, 7,7% vol", "€ 4,50"],
+    ["Franziskaner", "Bottiglia 50 cl. Weisse tedesca, 5% vol", "€ 4"],
+    ["Tennent's Super", "Bottiglia 33 cl. Doppio malto scozzese, 9% vol", "€ 4"],
+    ["Five Roses", "Rosato Leone de Castris, Salento IGT. Bottiglia € 20 · calice € 5", "€ 20"],
+    ["Salice Salentino", "Leone de Castris 1665. Bottiglia € 18 · calice € 5", "€ 18"],
+    ["Primitivo Villa Santera", "Leone de Castris 1665. Bottiglia € 20 · calice € 5", "€ 20"],
+    ["Negramaro rosso", "Cantina Leverano Vecchia Torre. Bottiglia € 13 · calice € 4", "€ 13"],
+    ["Negramaro rosato", "Cantina Leverano Vecchia Torre. Bottiglia € 13 · calice € 4", "€ 13"]] },
+  { cap: "Dolci", sotto: "Per chiudere in bellezza", voci: [
+    ["Bruscomisù", "Tiramisù scomposto", "€ 9", null, "Novità"],
+    ["Bruschetta Nutella", "Nutella biscuits, smarties, pistacchio", "€ 8"],
+    ["Panino dolce", "Kinder, Nutella e copertura di pistacchio", "€ 8"],
+    ["Semifreddo", "Cocco e crema di nocciole", "€ 4"]] },
+];
+const SCENE = [{ tipo: "apertura" }];
+const INDICE = [];
+for (const c of MENU) {
+  INDICE.push({ cap: c.cap, sotto: c.sotto, scena: SCENE.length });
+  if (c.zerog) { SCENE.push({ tipo: "zerog", cap: c.cap, sotto: c.sotto, voci: c.voci.map(([nome, desc, prezzo, img, tag]) => ({ nome, desc, prezzo, img, tag })) }); continue; }
+  SCENE.push({ tipo: "capitolo", cap: c.cap, sotto: c.sotto, prezzi: c.prezzi });
+  for (const [nome, desc, prezzo, img, tag] of c.voci) SCENE.push({ tipo: "piatto", nome, desc, img, tag, cap: c.cap, sotto: c.sotto, prezzo: prezzo || null, prezzi: c.prezzi });
+}
+const $ = (s) => document.querySelector(s);
+const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const app = $("#app"), cvP = $("#palco"), cvD = $("#polvere"), foto = $("#foto");
+const gP = cvP.getContext("2d"), gD = cvD.getContext("2d");
+let W = 0, H = 0, DPR = 1, card = { x: 0, y: 0, w: 0, h: 0 };
+const N = innerWidth * innerHeight > 500000 ? 16000 : 11000;
+const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+const tx = new Float32Array(N), ty = new Float32Array(N), ritardo = new Float32Array(N);
+const cr = new Uint8Array(N), cg = new Uint8Array(N), cb = new Uint8Array(N);
+let brilla = false, generazione = 0;
+let modo = "forma", tModo = 0, buf = null, buf32 = null, quadro = null;
+let indice = 0, inTransizione = false;
+const immagini = {};
+
+function carica(src) {
+  if (immagini[src]) return immagini[src];
+  return (immagini[src] = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }));
+}
+
+function misura() {
+  W = app.clientWidth; H = app.clientHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+  cvP.width = W * DPR; cvP.height = H * DPR; gP.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cvD.width = W; cvD.height = H;
+  quadro = gD.createImageData(W, H); buf = quadro.data; buf32 = new Uint32Array(buf.buffer);
+  const cw = Math.min(W * 0.86, 520), ch = Math.min(H * 0.42, cw * 1.15);
+  card = { x: (W - cw) / 2, y: H * 0.2, w: cw, h: ch };
+  Object.assign(foto.style, { left: card.x + "px", top: card.y + "px", width: card.w + "px", height: card.h + "px" });
+  $("#didascalia").style.top = card.y + card.h + 18 + "px";
+  $("#apertura").style.top = H * 0.62 + "px";
+  costruisciFolla();
+  if (ledScena) preparaLed(ledScena);
+}
+
+/* ---------- Bersagli della polvere ---------- */
+function bersagliDaCanvas(sorgente, ox, oy, colori) {
+  const c = sorgente.getContext("2d", { willReadFrequently: true });
+  const { width: w, height: h } = sorgente; const d = c.getImageData(0, 0, w, h).data;
+  let k = 0, tentativi = 0;
+  while (k < N && tentativi < N * 40) {
+    tentativi++;
+    const x = (Math.random() * w) | 0, y = (Math.random() * h) | 0, i = (y * w + x) * 4;
+    if (d[i + 3] < 120) continue;
+    tx[k] = ox + x; ty[k] = oy + y;
+    if (colori) { cr[k] = d[i]; cg[k] = d[i + 1]; cb[k] = d[i + 2]; } else { const o = Math.random() < .22; cr[k] = o ? 252 : 255; cg[k] = o ? 185 : 250; cb[k] = o ? 0 : 238; }
+    k++;
+  }
+  for (; k < N; k++) { const j = (Math.random() * k) | 0; tx[k] = tx[j]; ty[k] = ty[j]; cr[k] = cr[j]; cg[k] = cg[j]; cb[k] = cb[j]; }
+}
+function bersagliFoto(im) {
+  const c = document.createElement("canvas"); c.width = Math.round(card.w); c.height = Math.round(card.h);
+  const g = c.getContext("2d"); const s = Math.max(c.width / im.width, c.height / im.height);
+  g.drawImage(im, (c.width - im.width * s) / 2, (c.height - im.height * s) / 2, im.width * s, im.height * s);
+  bersagliDaCanvas(c, card.x, card.y, true);
+}
+function bersagliTesto(testo) {
+  const c = document.createElement("canvas"); c.width = Math.round(card.w); c.height = Math.round(card.h);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  const parole = testo.toUpperCase().split(" ");
+  let fs = c.height * 0.42, righe;
+  for (; fs > 18; fs -= 2) {
+    g.font = `900 ${fs}px "Roboto Condensed", "Arial Narrow", sans-serif`;
+    righe = []; let r = "";
+    for (const p of parole) { const prova = r ? r + " " + p : p; if (g.measureText(prova).width > c.width * 0.92 && r) { righe.push(r); r = p; } else r = prova; }
+    righe.push(r);
+    if (righe.every((x) => g.measureText(x).width <= c.width * 0.94) && righe.length * fs * 0.95 <= c.height * 0.9) break;
+  }
+  const alt = fs * 0.95, y0 = c.height / 2 - (righe.length - 1) * alt / 2;
+  righe.forEach((r, k) => g.fillText(r, c.width / 2, y0 + k * alt));
+  bersagliDaCanvas(c, card.x, card.y, false);
+}
+let logoImg = null;
+function bersagliLogo() {
+  if (!logoImg) return;
+  const lw = Math.min(W * 0.58, 260), lh = lw * logoImg.height / logoImg.width, ly = Math.max(H * 0.09, 56);
+  Object.assign($("#logo-nitido").style, { left: (W - lw) / 2 + "px", top: ly + "px", width: lw + "px", height: lh + "px" });
+  const c = document.createElement("canvas"); c.width = Math.round(lw); c.height = Math.round(lh);
+  c.getContext("2d").drawImage(logoImg, 0, 0, c.width, c.height);
+  bersagliDaCanvas(c, (W - lw) / 2, ly, false);
+}
+
+/* ---------- Movimento della polvere ---------- */
+function avvia(m) { modo = m; tModo = performance.now(); }
+function sparpaglia(daX, daY, raggio) {
+  for (let k = 0; k < N; k++) {
+    const a = Math.random() * 6.283, r = Math.random() * raggio;
+    px[k] = daX + Math.cos(a) * r; py[k] = daY + Math.sin(a) * r; vx[k] = (Math.random() - .5) * 4; vy[k] = (Math.random() - .5) * 4;
+  }
+}
+function nuoviRitardi(max) { for (let k = 0; k < N; k++) ritardo[k] = Math.random() * max; }
+
+function passoPolvere(t) {
+  const dt = (t - tModo) / 1000, cx = W / 2, cy = card.y + card.h / 2;
+  buf32.fill(0);
+  for (let k = 0; k < N; k++) {
+    let x = px[k], y = py[k];
+    if (modo === "forma") {
+      if (dt > ritardo[k]) { vx[k] += (tx[k] - x) * .055; vy[k] += (ty[k] - y) * .055; vx[k] *= .8; vy[k] *= .8; if (brilla && dt > 1.6) { vx[k] += (Math.random() - .5) * .5; vy[k] += (Math.random() - .5) * .5; } }
+      else { const dx = x - cx, dy = y - cy; vx[k] += -dy * .0016 + (Math.random() - .5) * .5; vy[k] += dx * .0016 + (Math.random() - .5) * .5; vx[k] *= .97; vy[k] *= .97; }
+    } else if (modo === "esplodi") {
+      const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy) + 1;
+      vx[k] += dx / d * .55 - dy / d * 1.1 + (Math.random() - .5) * .8;
+      vy[k] += dy / d * .55 + dx / d * 1.1 + (Math.random() - .5) * .8;
+      vx[k] *= .93; vy[k] *= .93;
+    } else if (modo === "cadi") {
+      vy[k] += .45 + Math.random() * .2; vx[k] *= .99;
+    }
+    x += vx[k]; y += vy[k]; px[k] = x; py[k] = y;
+    if (x < 0 || y < 0 || x >= W - 1 || y >= H - 1) continue;
+    // colore: oro in volo, colore vero quando arriva
+    const ddx = tx[k] - x, ddy = ty[k] - y, vic = modo === "forma" ? Math.max(0, 1 - (Math.abs(ddx) + Math.abs(ddy)) / 60) : 0;
+    const r = (252 + (cr[k] - 252) * vic) | 0, g = (185 + (cg[k] - 185) * vic) | 0, b = (cb[k] * vic + 40 * (1 - vic)) | 0;
+    const col = (255 << 24) | (b << 16) | (g << 8) | r, i = (y | 0) * W + (x | 0);
+    buf32[i] = col; buf32[i + 1] = col; buf32[i + W] = col; buf32[i + W + 1] = col;
+  }
+  gD.putImageData(quadro, 0, 0);
+}
+
+/* ---------- Il palco ---------- */
+let ledScena = null, ledCanvas = null, ledAccensione = 0, folla = [], fumo = [];
+function preparaLed(testo) {
+  ledScena = testo; ledAccensione = performance.now();
+  const T = testo.toUpperCase(), lw = W * 0.92, lh = Math.min(W * 0.19, 88);
+  ledCanvas = document.createElement("canvas"); ledCanvas.width = Math.round(lw * DPR); ledCanvas.height = Math.round(lh * DPR);
+  const L = ledCanvas.getContext("2d"); L.scale(DPR, DPR);
+  L.fillStyle = "#0b0805"; L.strokeStyle = "#4a3c22"; L.lineWidth = 1.5;
+  L.beginPath(); L.roundRect(1, 1, lw - 2, lh - 2, 8); L.fill(); L.stroke();
+  let fs = lh * 0.66; const font = (f) => `900 ${f}px "Roboto Condensed", "Arial Narrow", sans-serif`;
+  L.font = font(fs); while (L.measureText(T).width > lw * 0.9 && fs > 12) { fs -= 1; L.font = font(fs); }
+  L.textAlign = "center"; L.textBaseline = "middle";
+  L.shadowColor = "#fcb900"; L.shadowBlur = fs * 0.45; L.fillStyle = "#ffd75a"; L.fillText(T, lw / 2, lh / 2 + fs * 0.05);
+  L.shadowBlur = fs * 0.12; L.fillStyle = "#fff4cc"; L.fillText(T, lw / 2, lh / 2 + fs * 0.05);
+  L.shadowBlur = 0; L.fillStyle = "rgba(0,0,0,.42)";
+  for (let x = 3; x < lw - 3; x += 3) L.fillRect(x, 3, 1, lh - 6);
+  for (let y = 3; y < lh - 3; y += 3) L.fillRect(3, y, lw - 6, 1);
+}
+function costruisciFolla() {
+  folla = []; const passo = Math.max(22, W / 18);
+  for (let x = -10; x < W + 20; x += passo * (0.7 + Math.random() * .6)) {
+    const h = 40 + Math.random() * 46, braccia = Math.random() < .45;
+    folla.push({ x, h, r: 11 + Math.random() * 5, braccia, fase: Math.random() * 6, lato: Math.random() < .5 ? -1 : 1 });
+  }
+  fumo = Array.from({ length: 9 }, () => ({ x: Math.random() * W, y: H * (.55 + Math.random() * .3), r: 120 + Math.random() * 160, v: (Math.random() - .5) * .25 }));
+}
+let sprFumo = null;
+function spriteFumo() {
+  sprFumo = document.createElement("canvas"); sprFumo.width = sprFumo.height = 256;
+  const g = sprFumo.getContext("2d"), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, "rgba(220,205,170,.11)"); gr.addColorStop(1, "rgba(220,205,170,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+}
+function disegnaPalco(t, intensita) {
+  const g = gP; g.globalCompositeOperation = "source-over";
+  g.fillStyle = "#070605"; g.fillRect(0, 0, W, H);
+  if (intensita <= 0) return;
+  g.globalAlpha = intensita;
+  // fari che cadono sul piatto
+  g.globalCompositeOperation = "lighter";
+  for (const [ox, fase] of [[W * .15, 0], [W * .85, 2]]) {
+    const ang = Math.sin(t / 2200 + fase) * .18, tx0 = W / 2 + Math.sin(ang) * W * .6;
+    const gr = g.createLinearGradient(ox, 0, tx0, card.y + card.h);
+    gr.addColorStop(0, "rgba(255,226,140,.20)"); gr.addColorStop(1, "rgba(252,185,0,0)");
+    g.fillStyle = gr; g.beginPath(); g.moveTo(ox - 6, 0); g.lineTo(ox + 6, 0); g.lineTo(tx0 + card.w * .55, card.y + card.h * 1.1); g.lineTo(tx0 - card.w * .55, card.y + card.h * 1.1); g.closePath(); g.fill();
+  }
+  // laser
+  const sorgenti = [[0, H * .12], [W, H * .12], [W * .5, H * .99]];
+  sorgenti.forEach(([ox, oy], s) => {
+    for (let j = 0; j < 3; j++) {
+      const a = (s === 2 ? -Math.PI / 2 : s === 0 ? .35 : Math.PI - .35) + Math.sin(t / (900 + j * 260) + j * 2 + s) * (s === 2 ? .9 : .55);
+      const len = Math.max(W, H) * 1.3, ex = ox + Math.cos(a) * len, ey = oy + Math.sin(a) * len;
+      const col = (j + s) % 3 === 0 ? "231,49,49" : "252,185,0";
+      g.strokeStyle = `rgba(${col},.07)`; g.lineWidth = 7; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ex, ey); g.stroke();
+      g.strokeStyle = `rgba(${col},.5)`; g.lineWidth = 1.1; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ex, ey); g.stroke();
+    }
+  });
+  // fumo
+  g.globalCompositeOperation = "source-over";
+  for (const f of fumo) { f.x += f.v; if (f.x < -f.r) f.x = W + f.r; if (f.x > W + f.r) f.x = -f.r; g.drawImage(sprFumo, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); }
+  // maxischermo
+  if (ledCanvas) {
+    const acc = Math.min(1, (t - ledAccensione) / 700), sfarfallio = acc < 1 ? (Math.random() < .5 ? .25 : 1) : .92 + Math.sin(t / 90) * .04;
+    g.globalAlpha = intensita * sfarfallio;
+    const lw = ledCanvas.width / DPR, lh = ledCanvas.height / DPR, ly = Math.max(card.y - lh - 10, env("top") + 50);
+    g.drawImage(ledCanvas, (W - lw) / 2, ly, lw, lh);
+    g.globalAlpha = intensita;
+  }
+  // pubblico
+  g.fillStyle = "#030302"; g.strokeStyle = "rgba(252,185,0,.28)"; g.lineWidth = 1.2;
+  for (const p of folla) {
+    const base = H + 4, collo = base - p.h, saltello = Math.max(0, Math.sin(t / 260 + p.fase)) * 5;
+    g.beginPath(); g.ellipse(p.x, collo + p.r * 1.8 - saltello, p.r * 2.1, p.r * 2.2, 0, Math.PI, 0); g.lineTo(p.x + p.r * 2.1, base); g.lineTo(p.x - p.r * 2.1, base); g.closePath(); g.fill();
+    g.beginPath(); g.arc(p.x, collo - saltello, p.r, 0, 7); g.fill(); g.beginPath(); g.arc(p.x, collo - saltello, p.r, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    if (p.braccia) {
+      const oscilla = Math.sin(t / 300 + p.fase) * .35;
+      g.save(); g.lineWidth = 7; g.lineCap = "round"; g.strokeStyle = "#030302";
+      for (const lato of [p.lato, -p.lato * (Math.random() < 0 ? 1 : 0)]) {
+        if (!lato) continue;
+        const sx = p.x + lato * p.r * 1.6, sy = collo + p.r * 1.6 - saltello, a = -Math.PI / 2 + lato * (.35 + oscilla);
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a) * p.h * .9, sy + Math.sin(a) * p.h * .9); g.stroke();
+      }
+      g.restore();
+    }
+  }
+  g.globalAlpha = 1;
+}
+function env(lato) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("padding-" + lato)) || 0; }
+
+/* ---------- Gravità zero ---------- */
+const zg = $("#zerog"); let corpi = [], zgAttivo = false;
+function creaCorpi(voci) {
+  zg.innerHTML = ""; corpi = [];
+  const nFoto = voci.filter((v) => v.img).length;
+  zg.style.setProperty("--dim-foto", nFoto > 2 ? "min(34vw, 150px)" : "min(46vw, 190px)");
+  voci.forEach((p, i) => {
+    const el = document.createElement("div");
+    if (p.img) { el.className = "corpo con-foto"; el.innerHTML = `<div class="cerchio" style="background-image:url(${p.img})"></div><div class="targa-foto">${p.nome}<small>${p.prezzo}</small></div>`; }
+    else { el.className = "corpo targa"; el.innerHTML = `${p.nome}<small>${p.prezzo}</small>`; }
+    el.setAttribute("aria-label", `${p.nome}, ${p.prezzo}`);
+    el.setAttribute("role", "button"); el.tabIndex = 0;
+    zg.append(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const lato = i % 4;
+    let x = lato === 0 ? -w : lato === 1 ? W + 10 : Math.random() * W, y = lato === 2 ? -h : lato === 3 ? H + 10 : Math.random() * H;
+    if (p.img) { const k = voci.filter((v) => v.img).indexOf(p); x = k % 2 ? W + w : -w; y = H * [0.34, 0.5, 0.66, 0.8][k % 4]; }
+    const c = { el, p, w, h, foto: !!p.img, fase: Math.random() * 6.28, rotObiettivo: p.img ? 0 : (Math.random() - .5) * 8, x, y, vx: (W / 2 - x) * .03 + (Math.random() - .5) * 2, vy: (H * .55 - y) * .03 + (Math.random() - .5) * 2, rot: (Math.random() - .5) * 30, preso: null };
+    corpi.push(c);
+    el.addEventListener("pointerdown", (e) => { c.preso = { x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), mosso: false }; el.setPointerCapture(e.pointerId); el.style.cursor = "grabbing"; e.stopPropagation(); });
+    el.addEventListener("pointermove", (e) => { const q = c.preso; if (!q) return; const dx = e.clientX - q.lx, dy = e.clientY - q.ly; c.x += dx; c.y += dy; c.vx = dx; c.vy = dy; q.lx = e.clientX; q.ly = e.clientY; if (Math.abs(e.clientX - q.x0) + Math.abs(e.clientY - q.y0) > 8) q.mosso = true; });
+    const lascia = () => { if (c.preso && !c.preso.mosso) apriScheda(p); c.preso = null; el.style.cursor = ""; };
+    el.addEventListener("pointerup", lascia); el.addEventListener("pointercancel", () => { c.preso = null; });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); apriScheda(p); } });
+  });
+}
+function passoZerog() {
+  const tit = $("#titolo-zerog"), top = (tit.hidden ? 100 : tit.getBoundingClientRect().bottom) + 10, bassa = H - 16, t = performance.now() / 1000;
+  for (const c of corpi) {
+    if (c.preso) continue;
+    // deriva lenta e continua, senza scatti
+    c.vx += Math.sin(t * 0.35 + c.fase) * 0.012; c.vy += Math.cos(t * 0.29 + c.fase * 1.7) * 0.012;
+    c.vx *= 0.985; c.vy *= 0.985;
+    const vel = Math.hypot(c.vx, c.vy); if (vel > 22) { c.vx *= 22 / vel; c.vy *= 22 / vel; }
+    c.x += c.vx; c.y += c.vy;
+    c.rot += (c.rotObiettivo - c.rot) * 0.03;
+    if (zgAttivo) {
+      const mx = c.w / 2 + 8, my = c.h / 2 + 4;
+      if (c.x < mx) { c.x = mx; c.vx = Math.abs(c.vx) * 0.6; }
+      if (c.x > W - mx) { c.x = W - mx; c.vx = -Math.abs(c.vx) * 0.6; }
+      if (c.y < top + my) { c.y = top + my; c.vy = Math.abs(c.vy) * 0.6; }
+      if (c.y > bassa - my) { c.y = bassa - my; c.vy = -Math.abs(c.vy) * 0.6; }
+    }
+  }
+  // le frecce in basso a destra sono un ostacolo fisso
+  const nav = document.querySelector(".navi").getBoundingClientRect();
+  for (const c of corpi) {
+    if (c.preso) continue;
+    const ox = Math.min(c.x + c.w / 2, nav.right + 6) - Math.max(c.x - c.w / 2, nav.left - 6), oy = Math.min(c.y + c.h / 2, nav.bottom + 6) - Math.max(c.y - c.h / 2, nav.top - 6);
+    if (ox > 0 && oy > 0) { c.x -= ox * 0.5; c.vx = -Math.abs(c.vx) * 0.6 - 0.2; }
+  }
+  // urti tra rettangoli, morbidi
+  for (let i = 0; i < corpi.length; i++) for (let j = i + 1; j < corpi.length; j++) {
+    const a = corpi[i], b = corpi[j];
+    const marg = (a.foto || b.foto) ? 14 : 6;
+    const ox = (a.w + b.w) / 2 + marg - Math.abs(b.x - a.x), oy = (a.h + b.h) / 2 + marg - Math.abs(b.y - a.y);
+    if (ox <= 0 || oy <= 0) continue;
+    const pesoA = a.preso ? 0 : b.preso ? 1 : a.foto && !b.foto ? 0.3 : !a.foto && b.foto ? 0.7 : 0.5, pesoB = 1 - pesoA;
+    if (ox < oy) {
+      const sx = Math.sign(b.x - a.x) || 1, d = ox * 0.5;
+      a.x -= sx * d * pesoA * 2; b.x += sx * d * pesoB * 2;
+      const rel = (b.vx - a.vx) * sx; if (rel < 0) { a.vx += sx * rel * 0.5 * pesoA * 2; b.vx -= sx * rel * 0.5 * pesoB * 2; }
+    } else {
+      const sy = Math.sign(b.y - a.y) || 1, d = oy * 0.5;
+      a.y -= sy * d * pesoA * 2; b.y += sy * d * pesoB * 2;
+      const rel = (b.vy - a.vy) * sy; if (rel < 0) { a.vy += sy * rel * 0.5 * pesoA * 2; b.vy -= sy * rel * 0.5 * pesoB * 2; }
+    }
+  }
+  // dopo gli urti: di nuovo dentro lo schermo e lontano dalle frecce
+  if (zgAttivo) for (const c of corpi) {
+    if (c.preso) continue;
+    const mx = c.w / 2 + 8, my = c.h / 2 + 4;
+    c.x = Math.min(Math.max(c.x, mx), W - mx); c.y = Math.min(Math.max(c.y, top + my), bassa - my);
+    const ox = Math.min(c.x + c.w / 2, nav.right + 6) - Math.max(c.x - c.w / 2, nav.left - 6), oy = Math.min(c.y + c.h / 2, nav.bottom + 6) - Math.max(c.y - c.h / 2, nav.top - 6);
+    if (ox > 0 && oy > 0) c.x -= ox;
+  }
+  for (const c of corpi) c.el.style.transform = `translate3d(${(c.x - c.w / 2).toFixed(1)}px, ${(c.y - c.h / 2).toFixed(1)}px, 0) rotate(${c.rot.toFixed(2)}deg)`;
+}
+function apriScheda(p) {
+  $("#scheda-cat").textContent = `${SCENE[indice].cap} · ${SCENE[indice].sotto}`;
+  $("#scheda-nome").textContent = p.nome; $("#scheda-desc").textContent = (p.tag ? p.tag + ". " : "") + p.desc; $("#scheda-prezzo").innerHTML = `<b>${p.prezzo}</b>`;
+  const im = $("#scheda-img"); im.hidden = !p.img; if (p.img) im.style.backgroundImage = `url(${p.img})`;
+  $("#scheda").classList.add("su"); $("#scheda-chiudi").focus({ preventScroll: true });
+}
+$("#scheda-chiudi").onclick = () => $("#scheda").classList.remove("su");
+
+/* ---------- Scene ---------- */
+let intensitaPalco = 0, intensitaObiettivo = 0;
+function aggiornaNavi() {
+  $("#contatore").textContent = indice ? `${indice}/${SCENE.length - 1}` : "";
+  $("#su").disabled = indice === 0; $("#giu").disabled = indice === SCENE.length - 1;
+  $("#nota").classList.toggle("nascosta", indice !== 0);
+}
+function testoPrezzo(sc) {
+  if (sc.prezzo) return `<b>${sc.prezzo}</b>`;
+  if (sc.prezzi) { const [a, b, c, d] = sc.prezzi; return `<b>€ ${a}</b> · 40 cm<br><small style="font-size:12px">80 cm € ${b} · 120 cm € ${c} · 2 m € ${d}</small>`; }
+  return "";
+}
+async function bersagliScena(sc) {
+  if (sc.tipo === "apertura") bersagliLogo();
+  else if (sc.tipo === "capitolo") bersagliTesto(sc.cap);
+  else if (sc.tipo === "piatto") { if (sc.img) bersagliFoto(await carica(sc.img)); else bersagliTesto(sc.nome); }
+}
+async function mostraScena(i, dir) {
+  if (inTransizione || i < 0 || i >= SCENE.length || i === indice) return;
+  inTransizione = true; const gen = ++generazione;
+  const prima = SCENE[indice], dopo = SCENE[i];
+  foto.classList.remove("visibile"); $("#logo-nitido").classList.remove("visibile"); $("#didascalia").classList.add("via"); $("#scheda").classList.remove("su"); $("#indice").classList.remove("su");
+  brilla = false;
+  // uscita
+  if (prima.tipo === "zerog") { zgAttivo = false; zg.classList.remove("attivo"); $("#titolo-zerog").hidden = true; corpi.forEach((c) => { c.vx = (c.x - W / 2) * .08; c.vy = (c.y - H / 2) * .08 - 4; }); sparpaglia(W / 2, H + 60, 60); setTimeout(() => { if (SCENE[indice].tipo !== "zerog") { zg.innerHTML = ""; corpi = []; } }, 1500); }
+  else if (!ridotto) { avvia(dopo.tipo === "zerog" ? "cadi" : "esplodi"); await attesa(dopo.tipo === "zerog" ? 900 : 650); }
+  if (prima.tipo === "apertura") $("#apertura").classList.add("via");
+  indice = i; aggiornaNavi(); $("#marchio").classList.toggle("nascosto", i === 0);
+  // entrata
+  if (dopo.tipo === "apertura") {
+    intensitaObiettivo = 0; ledCanvas = null; bersagliLogo(); nuoviRitardi(.6); avvia("forma");
+    $("#apertura").classList.remove("via"); setTimeout(() => { if (indice === 0 && !inTransizione) $("#logo-nitido").classList.add("visibile"); }, ridotto ? 50 : 1600);
+  } else if (dopo.tipo === "zerog") {
+    intensitaObiettivo = .35; ledCanvas = null;
+    $("#zg-titolo").textContent = dopo.cap; $("#zg-sotto").textContent = dopo.sotto;
+    creaCorpi(dopo.voci); zgAttivo = true; zg.classList.add("attivo"); $("#titolo-zerog").hidden = false;
+    for (let k = 0; k < N; k++) { tx[k] = -50; ty[k] = -50; }
+  } else {
+    intensitaObiettivo = dopo.tipo === "capitolo" ? .6 : 1;
+    const conFoto = dopo.tipo === "piatto" && dopo.img;
+    preparaLed(conFoto ? dopo.nome : dopo.tipo === "capitolo" ? "BRUSCO" : dopo.cap);
+    if (conFoto && !ridotto) {
+      // prima la scritta di polvere, poi la stessa polvere diventa la foto
+      const attesaFoto = carica(dopo.img);
+      bersagliTesto(dopo.nome); nuoviRitardi(.35); avvia("forma"); brilla = false;
+      setTimeout(async () => {
+        const im = await attesaFoto; if (gen !== generazione) return;
+        bersagliFoto(im); nuoviRitardi(.3); avvia("forma");
+        setTimeout(() => { if (gen === generazione) foto.classList.add("visibile"); }, 1250);
+      }, 1700);
+    } else {
+      await bersagliScena(dopo); nuoviRitardi(ridotto ? 0 : .45); avvia("forma");
+      brilla = !conFoto;
+    }
+    if (conFoto) { foto.style.backgroundImage = `url(${dopo.img})`; foto.setAttribute("aria-label", dopo.nome); }
+    $("#categoria").textContent = dopo.tipo === "capitolo" ? "Sezione del menu" : `${dopo.cap} · ${dopo.sotto}`;
+    $("#nome").textContent = dopo.tipo === "capitolo" ? dopo.sotto : dopo.nome;
+    $("#desc").textContent = dopo.tipo === "capitolo" ? (dopo.prezzi ? "Si ordinano a lunghezza: 1 gusto ogni 40 cm, fino a 5 gusti in 2 metri." : "") : (dopo.tag ? dopo.tag + ". " : "") + dopo.desc;
+    $("#prezzo").innerHTML = testoPrezzo(dopo);
+    setTimeout(() => { if (gen === generazione) { if (conFoto && ridotto) foto.classList.add("visibile"); $("#didascalia").classList.remove("via"); } }, ridotto ? 50 : 1400);
+    const prossimo = SCENE[i + 1]; if (prossimo && prossimo.img) carica(prossimo.img);
+  }
+  setTimeout(() => (inTransizione = false), 450);
+}
+const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function ciclo(t) {
+  intensitaPalco += (intensitaObiettivo - intensitaPalco) * .05;
+  disegnaPalco(t, intensitaPalco);
+  passoPolvere(t);
+  if (corpi.length) passoZerog();
+  requestAnimationFrame(ciclo);
+}
+
+/* ---------- Comandi ---------- */
+$("#su").onclick = () => mostraScena(indice - 1, -1);
+$("#giu").onclick = () => mostraScena(indice + 1, 1);
+$("#entra").onclick = () => $("#apri-indice").click();
+$("#apri-indice").onclick = () => {
+  const attuale = INDICE.filter((x) => x.scena <= indice).pop();
+  $("#voci-indice").innerHTML = `<button class="casa" id="vai-casa"><b>Pagina iniziale</b><span>Il logo e l'apertura</span></button>` + INDICE.map((x, k) => `<button data-k="${k}" class="${x === attuale ? "qui" : ""}"><b>${x.cap}</b><span>${x.sotto}</span></button>`).join("");
+  $("#voci-indice").querySelectorAll("button[data-k]").forEach((b) => (b.onclick = () => { $("#indice").classList.remove("su"); mostraScena(INDICE[b.dataset.k].scena, 1); }));
+  $("#vai-casa").onclick = () => { $("#indice").classList.remove("su"); mostraScena(0, -1); };
+  $("#indice").classList.add("su"); $("#indice-chiudi").focus({ preventScroll: true });
+};
+$("#indice-chiudi").onclick = () => $("#indice").classList.remove("su");
+$("#marchio").onclick = () => mostraScena(0, -1);
+addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "PageDown") mostraScena(indice + 1, 1);
+  if (e.key === "ArrowUp" || e.key === "PageUp") mostraScena(indice - 1, -1);
+  if (e.key === "Escape") { $("#scheda").classList.remove("su"); $("#indice").classList.remove("su"); }
+});
+let ultimaRotella = 0;
+addEventListener("wheel", (e) => { const t = performance.now(); if (t - ultimaRotella < 900 || Math.abs(e.deltaY) < 20) return; ultimaRotella = t; mostraScena(indice + (e.deltaY > 0 ? 1 : -1), e.deltaY > 0 ? 1 : -1); }, { passive: true });
+let tocco = null;
+app.addEventListener("pointerdown", (e) => { if (e.target.closest(".corpo, button, .scheda")) return; tocco = { y: e.clientY, x: e.clientX }; });
+app.addEventListener("pointerup", (e) => {
+  if (!tocco) return; const dy = e.clientY - tocco.y, dx = e.clientX - tocco.x; tocco = null;
+  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)) mostraScena(indice + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1);
+  else if (SCENE[indice].tipo === "apertura" && Math.abs(dy) < 10) mostraScena(1, 1);
+});
+
+addEventListener("resize", () => { misura(); const sc = SCENE[indice]; if (sc.tipo !== "zerog") bersagliScena(sc).then(() => { for (let k = 0; k < N; k++) { px[k] = tx[k]; py[k] = ty[k]; } }); });
+
+(async function parti() {
+  spriteFumo(); misura();
+  try { await document.fonts.load('900 80px "Roboto Condensed"'); } catch (e) {}
+  logoImg = await carica("foto/logo.png");
+  sparpaglia(W / 2, H / 2, Math.max(W, H)); aggiornaNavi();
+  bersagliLogo(); nuoviRitardi(1); avvia("forma");
+  setTimeout(() => { if (indice === 0 && !inTransizione) $("#logo-nitido").classList.add("visibile"); }, ridotto ? 50 : 2300);
+  requestAnimationFrame(ciclo);
+})();
+</script>
+<script>
+(function () {
+  const VERSIONE = "20261130222301";
+  fetch(location.pathname + "?controllo=" + Date.now(), { cache: "no-store" })
+    .then((r) => r.text())
+    .then((t) => { const m = t.match(/const VERSIONE = "(\d+)"/); if (m && m[1] !== VERSIONE) location.replace(location.pathname + "?v=" + m[1]); })
+    .catch(() => {});
+})();
+</script>
