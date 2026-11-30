@@ -260,7 +260,7 @@ const N = innerWidth * innerHeight > 500000 ? 16000 : 11000;
 const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
 const tx = new Float32Array(N), ty = new Float32Array(N), ritardo = new Float32Array(N);
 const cr = new Uint8Array(N), cg = new Uint8Array(N), cb = new Uint8Array(N);
-let brilla = false;
+let brilla = false, generazione = 0;
 let modo = "forma", tModo = 0, buf = null, buf32 = null, quadro = null;
 let indice = 0, inTransizione = false;
 const immagini = {};
@@ -561,7 +561,7 @@ async function bersagliScena(sc) {
 }
 async function mostraScena(i, dir) {
   if (inTransizione || i < 0 || i >= SCENE.length || i === indice) return;
-  inTransizione = true;
+  inTransizione = true; const gen = ++generazione;
   const prima = SCENE[indice], dopo = SCENE[i];
   foto.classList.remove("visibile"); $("#logo-nitido").classList.remove("visibile"); $("#didascalia").classList.add("via"); $("#scheda").classList.remove("su"); $("#indice").classList.remove("su");
   brilla = false;
@@ -583,14 +583,25 @@ async function mostraScena(i, dir) {
     intensitaObiettivo = dopo.tipo === "capitolo" ? .6 : 1;
     const conFoto = dopo.tipo === "piatto" && dopo.img;
     preparaLed(conFoto ? dopo.nome : dopo.tipo === "capitolo" ? "BRUSCO" : dopo.cap);
-    await bersagliScena(dopo); nuoviRitardi(ridotto ? 0 : .45); avvia("forma");
-    brilla = !conFoto;
+    if (conFoto && !ridotto) {
+      // prima la scritta di polvere, poi la stessa polvere diventa la foto
+      const attesaFoto = carica(dopo.img);
+      bersagliTesto(dopo.nome); nuoviRitardi(.35); avvia("forma"); brilla = false;
+      setTimeout(async () => {
+        const im = await attesaFoto; if (gen !== generazione) return;
+        bersagliFoto(im); nuoviRitardi(.3); avvia("forma");
+        setTimeout(() => { if (gen === generazione) foto.classList.add("visibile"); }, 1250);
+      }, 1700);
+    } else {
+      await bersagliScena(dopo); nuoviRitardi(ridotto ? 0 : .45); avvia("forma");
+      brilla = !conFoto;
+    }
     if (conFoto) { foto.style.backgroundImage = `url(${dopo.img})`; foto.setAttribute("aria-label", dopo.nome); }
     $("#categoria").textContent = dopo.tipo === "capitolo" ? "Sezione del menu" : `${dopo.cap} · ${dopo.sotto}`;
     $("#nome").textContent = dopo.tipo === "capitolo" ? dopo.sotto : dopo.nome;
     $("#desc").textContent = dopo.tipo === "capitolo" ? (dopo.prezzi ? "Si ordinano a lunghezza: 1 gusto ogni 40 cm, fino a 5 gusti in 2 metri." : "") : (dopo.tag ? dopo.tag + ". " : "") + dopo.desc;
     $("#prezzo").innerHTML = testoPrezzo(dopo);
-    setTimeout(() => { if (SCENE[indice] === dopo) { if (conFoto) foto.classList.add("visibile"); $("#didascalia").classList.remove("via"); } }, ridotto ? 50 : 1400);
+    setTimeout(() => { if (gen === generazione) { if (conFoto && ridotto) foto.classList.add("visibile"); $("#didascalia").classList.remove("via"); } }, ridotto ? 50 : 1400);
     const prossimo = SCENE[i + 1]; if (prossimo && prossimo.img) carica(prossimo.img);
   }
   setTimeout(() => (inTransizione = false), 450);
